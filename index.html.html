@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>HukukBüro AI | KVKK Uyumlu Hukuk Yönetim Sistemi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#070b14',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                        },
+                        gold: {
+                            400: '#facc15',
+                            500: '#eab308',
+                            600: '#ca8a04',
+                            700: '#a16207',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Tüm özel CSS kuralları güvenli şekilde style etiketi içinde */
+        :root {
+            --bg-navy: #0f172a;
+            --accent-gold: #d4af37;
+        }
+
+        html, body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Zarif Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Mobil alt bar güvenli alan boşluğu */
+        .mobile-safe-bottom {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+
+        /* Yükleniyor animasyonu */
+        @keyframes pulse-gold {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .animate-pulse-gold {
+            animation: pulse-gold 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* Baskı (PDF / e-SMM Yazdırma) Stilleri */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printArea, #printArea * {
+                visibility: visible;
+            }
+            #printArea {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 24px;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- ========================================== -->
+    <!-- BİLDİRİM TOAST (alert() yerine)           -->
+    <!-- ========================================== -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-[90vw] sm:max-w-sm pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- ÖZEL ONAY / BİLGİ MODALI (confirm() yerine)-->
+    <!-- ========================================== -->
+    <div id="customModal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-navy-950/70 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+            <div class="flex items-start gap-4">
+                <div id="modalIconWrap" class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <i id="modalIcon" class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h3 id="modalTitle" class="text-lg font-bold text-navy-900">Onay</h3>
+                    <p id="modalMessage" class="text-sm text-slate-600 mt-1 leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="mt-6 flex items-center justify-end gap-3">
+                <button id="modalCancelBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Vazgeç</button>
+                <button id="modalConfirmBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm transition">Onayla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 1. GİRİŞ / KAYIT EKRANI (RAM-ONLY AUTH)    -->
+    <!-- ========================================== -->
+    <div id="authScreen" class="min-h-screen w-full bg-gradient-to-br from-navy-950 via-navy-900 to-slate-900 flex items-center justify-center p-4 relative overflow-hidden">
+        <!-- Dekoratif arka plan ışıkları -->
+        <div class="absolute -top-24 -left-24 w-72 h-72 bg-gold-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -right-24 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative z-10 border border-slate-700/20">
+            <!-- Sol Tanıtım Paneli -->
+            <div class="lg:col-span-5 bg-navy-900 text-white p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-navy-950 flex items-center justify-center shadow-lg">
+                            <i class="fa-solid fa-scale-balanced text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-extrabold tracking-tight">HukukBüro <span class="text-gold-400">AI</span></h1>
+                            <p class="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Akıllı Avukat Çalışma Platformu</p>
+                        </div>
+                    </div>
+
+                    <h2 class="text-2xl font-bold leading-snug mb-3">KVKK Sıfır-Depolama Güvencesiyle Hukuk Yönetimi</h2>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-6">
+                        Müvekkil verileriniz, dilekçeleriniz ve sözleşmeleriniz hiçbir sunucuya, <span class="text-gold-400 font-semibold">localStorage</span> veya çereze kaydedilmez. Tüm veriler yalnızca geçici RAM belleğinde işlenir.
+                    </p>
+
+                    <ul class="space-y-3 text-xs sm:text-sm text-slate-200">
+                        <li class="flex items-center gap-2.5"><i class="fa-solid fa-shield-halved text-gold-400"></i> <span>Sıfır-Depolama (RAM-Only) Mimarisi</span></li>
+                        <li class="flex items-center gap-2.5"><i class="fa-solid fa-file-signature text-gold-400"></i> <span>HMK/CMK/İYUK Uyumlu AI Dilekçe</span></li>
+                        <li class="flex items-center gap-2.5"><i class="fa-solid fa-bell text-gold-400"></i> <span>UETS Süre Takibi ve Mobil Bildirim</span></li>
+                        <li class="flex items-center gap-2.5"><i class="fa-solid fa-receipt text-gold-400"></i> <span>Otomatik e-SMM ve UYAP Merkezi</span></li>
+                    </ul>
+                </div>
+
+                <div class="mt-8 pt-5 border-t border-slate-700/80 flex items-center justify-between text-xs text-slate-400">
+                    <span><i class="fa-solid fa-lock text-emerald-400 mr-1"></i> Uçtan uca yerel RAM</span>
+                    <span>v2.0 PWA</span>
+                </div>
+            </div>
+
+            <!-- Sağ Form Paneli -->
+            <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center">
+                <!-- Sekme Başlıkları -->
+                <div class="flex bg-slate-100 p-1 rounded-xl mb-6">
+                    <button id="tabLoginBtn" type="button" onclick="switchAuthTab('login')" class="flex-1 py-2.5 text-sm font-bold rounded-lg bg-white text-navy-900 shadow-sm transition">Giriş Yap</button>
+                    <button id="tabRegisterBtn" type="button" onclick="switchAuthTab('register')" class="flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-500 hover:text-navy-900 transition">Yeni Hesap Oluştur</button>
+                </div>
+
+                <!-- Giriş Formu -->
+                <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">E-Posta Adresi</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-envelope absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                            <input id="loginEmail" type="email" required placeholder="avukat@hukukburosu.av.tr" value="demo@hukukburosu.av.tr"
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-navy-900 focus:ring-2 focus:ring-navy-900/10 outline-none text-sm transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Şifre</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-key absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                            <input id="loginPassword" type="password" required placeholder="••••••••" value="123456"
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-navy-900 focus:ring-2 focus:ring-navy-900/10 outline-none text-sm transition">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow-lg shadow-navy-900/20 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-right-to-bracket"></i> Güvenli Oturum Aç
+                    </button>
+                </form>
+
+                <!-- Kayıt Formu -->
+                <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Ad Soyad (Avukat Unvanı ile)</label>
+                        <input id="regName" type="text" required placeholder="Av. Ahmet Yılmaz"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navy-900 focus:ring-2 focus:ring-navy-900/10 outline-none text-sm transition">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Baro Sicil No</label>
+                            <input id="regBaro" type="text" required placeholder="3412345"
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navy-900 focus:ring-2 focus:ring-navy-900/10 outline-none text-sm transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Bağlı Olduğu Baro</label>
+                            <input id="regBaroCity" type="text" required placeholder="İstanbul / Gaziantep Barosu"
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navy-900 focus:ring-2 focus:ring-navy-900/10 outline-none text-sm transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">E-Posta Adresi</label>
+                        <input id="regEmail" type="email" required placeholder="avukat@baro.org.tr"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navy-900 focus:ring-2 focus:ring-navy-900/10 outline-none text-sm transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Şifre</label>
+                        <input id="regPassword" type="password" required minlength="6" placeholder="En az 6 karakter"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-navy-900 focus:ring-2 focus:ring-navy-900/10 outline-none text-sm transition">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user-plus"></i> RAM Hesabı Oluştur ve Gir
+                    </button>
+                </form>
+
+                <!-- Demo Oturum Aç -->
+                <div class="mt-5 pt-5 border-t border-slate-200">
+                    <button type="button" onclick="loginAsDemo()" class="w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-bolt text-gold-600"></i> Tek Tıkla Demo Oturum Aç (Örnek Verilerle)
+                    </button>
+                    <p class="text-[11px] text-slate-400 text-center mt-2">
+                        Sayfa yenilendiğinde tüm bilgiler KVKK gereği otomatik silinir.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. ANA UYGULAMA ARAYÜZÜ                    -->
+    <!-- ========================================== -->
+    <div id="appScreen" class="hidden min-h-screen flex flex-col lg:flex-row">
+        
+        <!-- MASAÜSTÜ SOL YAN MENÜ (SIDEBAR) -->
+        <aside class="hidden lg:flex lg:flex-col w-64 bg-navy-950 text-white fixed inset-y-0 left-0 z-40 border-r border-slate-800">
+            <!-- Logo -->
+            <div class="p-5 flex items-center gap-3 border-b border-slate-800/80">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-navy-950 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-scale-balanced text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-lg font-extrabold tracking-tight leading-none">HukukBüro <span class="text-gold-400">AI</span></h1>
+                    <p class="text-[10px] text-emerald-400 font-semibold mt-1 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> RAM-Only Mod
+                    </p>
+                </div>
+            </div>
+
+            <!-- Navigasyon Linkleri -->
+            <nav id="desktopNav" class="flex-1 overflow-y-auto p-3 space-y-1">
+                <!-- JS tarafından doldurulacak -->
+            </nav>
+
+            <!-- Kullanıcı Kartı -->
+            <div class="p-4 border-t border-slate-800/80 bg-navy-900/50">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-9 h-9 rounded-full bg-gold-500/20 text-gold-400 flex items-center justify-center font-bold text-sm shrink-0">
+                        <i class="fa-solid fa-user-tie"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p id="sidebarUserName" class="text-xs font-bold text-white truncate">Av. Demo Kullanıcı</p>
+                        <p id="sidebarUserBaro" class="text-[10px] text-slate-400 truncate">Sicil: 2714502</p>
+                    </div>
+                </div>
+                <button type="button" onclick="confirmLogout()" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-red-600/90 text-slate-200 hover:text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-power-off"></i> Oturumu Kapat & Temizle
+                </button>
+            </div>
+        </aside>
+
+        <!-- MOBİL DRAWER MENÜ -->
+        <div id="mobileDrawer" class="fixed inset-0 z-50 hidden lg:hidden">
+            <div class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm" onclick="toggleMobileDrawer(false)"></div>
+            <aside class="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-navy-950 text-white flex flex-col shadow-2xl">
+                <div class="p-5 flex items-center justify-between border-b border-slate-800">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-gold-400 to-gold-600 text-navy-950 flex items-center justify-center">
+                            <i class="fa-solid fa-scale-balanced"></i>
+                        </div>
+                        <span class="font-extrabold text-base">HukukBüro <span class="text-gold-400">AI</span></span>
+                    </div>
+                    <button type="button" onclick="toggleMobileDrawer(false)" class="p-2 text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+                <nav id="mobileDrawerNav" class="flex-1 overflow-y-auto p-3 space-y-1"></nav>
+                <div class="p-4 border-t border-slate-800">
+                    <button type="button" onclick="confirmLogout()" class="w-full py-2.5 rounded-xl bg-red-600/90 text-white text-xs font-bold flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-power-off"></i> Çıkış & Bellek Temizle
+                    </button>
+                </div>
+            </aside>
+        </div>
+
+        <!-- SAĞ İÇERİK ALANI -->
+        <div class="flex-1 flex flex-col lg:pl-64 min-w-0">
+            
+            <!-- ÜST BAR (HEADER) -->
+            <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-6 py-3 flex items-center justify-between gap-2 no-print">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <button type="button" onclick="toggleMobileDrawer(true)" class="lg:hidden p-2 rounded-lg text-navy-900 hover:bg-slate-100">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <h2 id="pageTitle" class="text-sm sm:text-lg font-bold text-navy-900 truncate">Genel Bakış</h2>
+                </div>
+
+                <!-- Sağ Üst KVKK Rozeti ve Acil Bellek Temizle -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] sm:text-xs font-bold">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span class="hidden sm:inline">KVKK RAM Modu Aktif</span>
+                        <span class="sm:hidden">RAM</span>
+                    </span>
+                    <button type="button" onclick="confirmWipeMemory()" title="Tüm RAM verilerini sıfırla"
+                        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-[11px] sm:text-xs font-bold transition">
+                        <i class="fa-solid fa-broom"></i>
+                        <span class="hidden md:inline">Acil Bellek Temizle (Wipe)</span>
+                        <span class="md:hidden">Wipe</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- ANA SAYFA İÇERİKLERİ -->
+            <main class="flex-1 p-3 sm:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto">
+
+                <!-- 1. SEKME: GENEL BAKIŞ (DASHBOARD) -->
+                <section id="sec-dashboard" class="app-section space-y-6">
+                    <!-- Karşılama Kartı -->
+                    <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <p class="text-gold-400 text-xs font-bold uppercase tracking-wider mb-1">Hoş Geldiniz</p>
+                            <h3 id="dashWelcomeName" class="text-xl sm:text-2xl font-extrabold">Av. Demo Kullanıcı</h3>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-1">Tüm dava, dilekçe ve makbuz verileri yalnızca bu sekmenin RAM belleğinde güvendedir.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="navigateTo('petition')" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Yeni Dilekçe
+                            </button>
+                            <button type="button" onclick="navigateTo('esmm')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-receipt"></i> e-SMM Kes
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Özet Kartlar -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-slate-500">Yaklaşan Duruşma</span>
+                                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-gavel text-sm"></i></div>
+                            </div>
+                            <p id="statHearings" class="text-2xl sm:text-3xl font-extrabold text-navy-900">0</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Kayıtlı duruşma & süre</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-slate-500">Kritik UETS Süre</span>
+                                <div class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-hourglass-half text-sm"></i></div>
+                            </div>
+                            <p id="statCritical" class="text-2xl sm:text-3xl font-extrabold text-red-600">0</p>
+                            <p class="text-[11px] text-slate-400 mt-1">7 gün ve altı kalan</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-slate-500">Aktif Dava Dosyası</span>
+                                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-folder-open text-sm"></i></div>
+                            </div>
+                            <p id="statCases" class="text-2xl sm:text-3xl font-extrabold text-navy-900">0</p>
+                            <p class="text-[11px] text-slate-400 mt-1">UYAP içe aktarılan</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-slate-500">Kesilen e-SMM</span>
+                                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-turkish-lira-sign text-sm"></i></div>
+                            </div>
+                            <p id="statRevenue" class="text-xl sm:text-2xl font-extrabold text-emerald-700">0 ₺</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Toplam tahsilat</p>
+                        </div>
+                    </div>
+
+                    <!-- Hızlı Modüller & Yaklaşan Ajanda -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Yaklaşan Süreler -->
+                        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h4 class="font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-calendar-check text-gold-600"></i> Yaklaşan Duruşma ve Yasal Süreler</h4>
+                                <button type="button" onclick="navigateTo('deadlines')" class="text-xs font-bold text-blue-600 hover:underline">Tümünü Yönet →</button>
+                            </div>
+                            <div id="dashboardDeadlinesList" class="space-y-3">
+                                <!-- JS dolduracak -->
+                            </div>
+                        </div>
+
+                        <!-- AI & Araç Kısayolları -->
+                        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <h4 class="font-bold text-navy-900 mb-4 flex items-center gap-2"><i class="fa-solid fa-rocket text-gold-600"></i> Hızlı Hukuk Araçları</h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button type="button" onclick="navigateTo('petition')" class="p-3.5 rounded-xl bg-slate-50 hover:bg-navy-900 hover:text-white border border-slate-200 transition text-left group">
+                                    <i class="fa-solid fa-file-pen text-gold-600 text-lg mb-2"></i>
+                                    <p class="text-xs font-bold">Dilekçe Yaz</p>
+                                    <p class="text-[10px] text-slate-500 group-hover:text-slate-300">Gemini AI</p>
+                                </button>
+                                <button type="button" onclick="navigateTo('check')" class="p-3.5 rounded-xl bg-slate-50 hover:bg-navy-900 hover:text-white border border-slate-200 transition text-left group">
+                                    <i class="fa-solid fa-magnifying-glass-chart text-blue-600 text-lg mb-2"></i>
+                                    <p class="text-xs font-bold">Usul Kontrolü</p>
+                                    <p class="text-[10px] text-slate-500 group-hover:text-slate-300">Hata Tespiti</p>
+                                </button>
+                                <button type="button" onclick="navigateTo('contract')" class="p-3.5 rounded-xl bg-slate-50 hover:bg-navy-900 hover:text-white border border-slate-200 transition text-left group">
+                                    <i class="fa-solid fa-file-contract text-amber-600 text-lg mb-2"></i>
+                                    <p class="text-xs font-bold">Sözleşme Analiz</p>
+                                    <p class="text-[10px] text-slate-500 group-hover:text-slate-300">Risk & TBK</p>
+                                </button>
+                                <button type="button" onclick="navigateTo('precedent')" class="p-3.5 rounded-xl bg-slate-50 hover:bg-navy-900 hover:text-white border border-slate-200 transition text-left group">
+                                    <i class="fa-solid fa-book-open text-emerald-600 text-lg mb-2"></i>
+                                    <p class="text-xs font-bold">Emsal Karar</p>
+                                    <p class="text-[10px] text-slate-500 group-hover:text-slate-300">Yargıtay / AYM</p>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. SEKME: AI DİLEKÇE OLUŞTURUCU -->
+                <section id="sec-petition" class="app-section hidden space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+                            <div>
+                                <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-file-signature text-gold-600"></i> Yapay Zeka Destekli Dilekçe Oluşturucu</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">HMK / CMK / İYUK standartlarına uygun resmi Türkçe dilekçe taslağı üretin.</p>
+                            </div>
+                            <button type="button" onclick="anonymizeInputFields(['petSummary', 'petPlaintiff', 'petDefendant'])"
+                                class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5 self-start sm:self-auto">
+                                <i class="fa-solid fa-user-secret"></i> KVKK Maskele (Anonimleştir)
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            <!-- Form Alanları -->
+                            <div class="lg:col-span-5 space-y-3.5">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Dava Türü</label>
+                                        <select id="petType" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900">
+                                            <option value="Hukuk (HMK)">Hukuk (HMK)</option>
+                                            <option value="İş Davası">İş Davası</option>
+                                            <option value="Aile / Boşanma">Aile / Boşanma</option>
+                                            <option value="Ceza (CMK)">Ceza (CMK)</option>
+                                            <option value="İdare (İYUK)">İdare (İYUK)</option>
+                                            <option value="İcra Hukuku">İcra Hukuku</option>
+                                            <option value="Tüketici">Tüketici</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Dilekçe Tipi</label>
+                                        <select id="petDocType" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900">
+                                            <option value="Dava Dilekçesi">Dava Dilekçesi</option>
+                                            <option value="Cevap Dilekçesi">Cevap Dilekçesi</option>
+                                            <option value="İstinaf Başvuru Dilekçesi">İstinaf Başvuru</option>
+                                            <option value="Temyiz Dilekçesi">Temyiz Dilekçesi</option>
+                                            <option value="İtiraz / Şikayet">İtiraz / Şikayet</option>
+                                            <option value="İhtarname">İhtarname</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Görevli ve Yetkili Mahkeme</label>
+                                    <input id="petCourt" type="text" placeholder="Örn: İstanbul 4. İş Mahkemesi Hakimliğine" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900">
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Davacı / Müvekkil</label>
+                                        <input id="petPlaintiff" type="text" placeholder="Ad Soyad / TCKN" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Davalı / Karşı Taraf</label>
+                                        <input id="petDefendant" type="text" placeholder="Ad Soyad / Unvan" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Olay Özeti ve Vakıalar</label>
+                                    <textarea id="petSummary" rows="4" placeholder="Olayları tarih sırasına göre kısaca yazın..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900"></textarea>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Hukuki Sebepler & Deliller (Opsiyonel)</label>
+                                    <input id="petEvidence" type="text" placeholder="Örn: TBK, İş Kanunu, SGK kayıtları, tanık, banka dekontu" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Sonuç ve Talep</label>
+                                    <textarea id="petDemand" rows="2" placeholder="Örn: Fazlaya ilişkin haklarımız saklı kalmak kaydıyla kıdem ve ihbar tazminatının tahsili..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900"></textarea>
+                                </div>
+
+                                <button id="btnGenPetition" type="button" onclick="generatePetitionAI()"
+                                    class="w-full py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-gold-400"></i> AI ile Dilekçe Oluştur
+                                </button>
+                            </div>
+
+                            <!-- Çıktı Editörü -->
+                            <div class="lg:col-span-7 flex flex-col">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="text-xs font-bold text-slate-700">Üretilen Dilekçe Taslağı (Düzenlenebilir)</span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button type="button" onclick="copyText('petOutput')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"><i class="fa-regular fa-copy mr-1"></i>Kopyala</button>
+                                        <button type="button" onclick="downloadUDF('petOutput', 'dilekce')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition"><i class="fa-solid fa-file-code mr-1"></i>.UDF (UYAP)</button>
+                                        <button type="button" onclick="downloadText('petOutput', 'dilekce.doc', 'application/msword')" class="px-2.5 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-semibold transition"><i class="fa-solid fa-file-word mr-1"></i>.DOC</button>
+                                        <button type="button" onclick="downloadText('petOutput', 'dilekce.txt', 'text/plain;charset=utf-8')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"><i class="fa-solid fa-file-lines mr-1"></i>.TXT</button>
+                                    </div>
+                                </div>
+                                <textarea id="petOutput" rows="18" placeholder="Yapay zeka tarafından oluşturulan resmi dilekçe burada görünecektir..."
+                                    class="flex-1 w-full p-4 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs sm:text-sm leading-relaxed outline-none focus:bg-white focus:border-navy-900"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. SEKME: DİLEKÇE HATA VE USUL KONTROLÜ -->
+                <section id="sec-check" class="app-section hidden space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-magnifying-glass-chart text-blue-600"></i> Dilekçe Hata ve Usul Kontrolü</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Usul eksiklikleri, görev/yetki, zamanaşımı, eksik delil ve anlatım bozukluğu analizi.</p>
+                            </div>
+                            <button type="button" onclick="anonymizeInputFields(['checkInput'])"
+                                class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5 self-start sm:self-auto">
+                                <i class="fa-solid fa-user-secret"></i> KVKK Maskele
+                            </button>
+                        </div>
+
+                        <textarea id="checkInput" rows="8" placeholder="Kontrol etmek istediğiniz dilekçe metnini buraya yapıştırın..."
+                            class="w-full p-4 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900 mb-4"></textarea>
+
+                        <div class="flex flex-wrap items-center gap-3 mb-6">
+                            <button id="btnCheckPetition" type="button" onclick="checkPetitionAI()"
+                                class="px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm transition flex items-center gap-2 shadow">
+                                <i class="fa-solid fa-shield-virus text-gold-400"></i> Hata ve Usul Analizi Yap
+                            </button>
+                            <button type="button" onclick="document.getElementById('checkInput').value=''; document.getElementById('checkOutput').innerHTML=''"
+                                class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Temizle</button>
+                        </div>
+
+                        <div id="checkOutput" class="bg-slate-50 rounded-xl border border-slate-200 p-5 text-sm leading-relaxed whitespace-pre-wrap text-slate-800 min-h-[120px]">Analiz raporu burada görüntülenecektir.</div>
+                    </div>
+                </section>
+
+                <!-- 4. SEKME: SÖZLEŞME RİSK VE EKSİK ANALİZİ -->
+                <section id="sec-contract" class="app-section hidden space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-file-contract text-amber-600"></i> Sözleşme Risk, Eksik ve Hata Analizi</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Eksik koruyucu maddeler (gizlilik, fesih, mücbir sebep), TBK/KVKK aykırılıkları ve revize önerileri.</p>
+                            </div>
+                            <button type="button" onclick="anonymizeInputFields(['contractInput'])"
+                                class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5 self-start sm:self-auto">
+                                <i class="fa-solid fa-user-secret"></i> KVKK Maskele
+                            </button>
+                        </div>
+
+                        <textarea id="contractInput" rows="8" placeholder="İncelemek istediğiniz sözleşme metnini buraya yapıştırın..."
+                            class="w-full p-4 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900 mb-4"></textarea>
+
+                        <button id="btnCheckContract" type="button" onclick="analyzeContractAI()"
+                            class="px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm transition flex items-center gap-2 shadow mb-6">
+                            <i class="fa-solid fa-triangle-exclamation text-gold-400"></i> Sözleşmeyi Risklere Karşı İncele
+                        </button>
+
+                        <div id="contractOutput" class="bg-slate-50 rounded-xl border border-slate-200 p-5 text-sm leading-relaxed whitespace-pre-wrap text-slate-800 min-h-[120px]">Risk ve revize raporu burada görüntülenecektir.</div>
+                    </div>
+                </section>
+
+                <!-- 5. SEKME: EMSAL KARAR ARAMA -->
+                <section id="sec-precedent" class="app-section hidden space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2 mb-1"><i class="fa-solid fa-book-open text-emerald-600"></i> Emsal Karar (Yargıtay / Danıştay / AYM) Arama</h3>
+                        <p class="text-xs text-slate-500 mb-5">Dava konusunu veya anahtar kelimeleri girerek ilgili daire, yerleşik içtihat ilkeleri ve arama stratejilerini alın.</p>
+
+                        <div class="flex flex-col sm:flex-row gap-3 mb-5">
+                            <select id="precCourt" class="sm:w-44 px-3 py-3 rounded-xl border border-slate-300 text-sm font-semibold outline-none focus:border-navy-900">
+                                <option value="Yargıtay">Yargıtay</option>
+                                <option value="Danıştay">Danıştay</option>
+                                <option value="Anayasa Mahkemesi (AYM)">Anayasa Mahkemesi</option>
+                                <option value="Bölge Adliye (BAM)">Bölge Adliye (BAM)</option>
+                            </select>
+                            <input id="precQuery" type="text" placeholder="Örn: İşçinin haklı nedenle feshi fazla mesai ispatı tanık..."
+                                class="flex-1 px-4 py-3 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900">
+                            <button id="btnSearchPrec" type="button" onclick="searchPrecedentAI()"
+                                class="px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm transition flex items-center justify-center gap-2 shrink-0">
+                                <i class="fa-solid fa-magnifying-glass text-gold-400"></i> İçtihat Ara
+                            </button>
+                        </div>
+
+                        <!-- Resmi Doğrulama Bağlantıları -->
+                        <div class="flex flex-wrap gap-2 mb-5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs">
+                            <span class="font-bold text-amber-900 mr-1"><i class="fa-solid fa-link mr-1"></i>Resmi Karar Arama:</span>
+                            <a href="https://karararama.yargitay.gov.tr/" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-blue-700 hover:text-blue-900">Yargıtay Portalı</a> •
+                            <a href="https://karararama.danistay.gov.tr/" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-blue-700 hover:text-blue-900">Danıştay Portalı</a> •
+                            <a href="https://kararlarbilgibankasi.anayasa.gov.tr/" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-blue-700 hover:text-blue-900">AYM Bilgi Bankası</a> •
+                            <a href="https://vatandas.uyap.gov.tr/" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-blue-700 hover:text-blue-900">UYAP Portal</a>
+                        </div>
+
+                        <div id="precOutput" class="bg-slate-50 rounded-xl border border-slate-200 p-5 text-sm leading-relaxed whitespace-pre-wrap text-slate-800 min-h-[140px]">Emsal karar analizi ve hukuki ilkeler burada görüntülenecektir.</div>
+                    </div>
+                </section>
+
+                <!-- 6. SEKME: DURUŞMA, SÜRE TAKİBİ & BİLDİRİM -->
+                <section id="sec-deadlines" class="app-section hidden space-y-5">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Süre Ekleme Formu -->
+                        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <h3 class="text-base font-bold text-navy-900 flex items-center gap-2 mb-4"><i class="fa-solid fa-bell text-gold-600"></i> Yeni Duruşma / UETS Süresi Ekle</h3>
+                            
+                            <form onsubmit="addDeadline(event)" class="space-y-3.5">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Dosya No / Başlık</label>
+                                    <input id="dlTitle" type="text" required placeholder="Örn: 2025/412 E. - Cevap Dilekçesi" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mahkeme / Kurum</label>
+                                    <input id="dlCourt" type="text" placeholder="Örn: Gaziantep 2. Asliye Hukuk" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tebliğ / Başlangıç</label>
+                                        <input id="dlStartDate" type="date" onchange="calculateLegalDeadline()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Yasal Süre Tipi</label>
+                                        <select id="dlRule" onchange="calculateLegalDeadline()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                            <option value="0">Özel Tarih Seç</option>
+                                            <option value="14">2 Hafta (14 Gün - HMK)</option>
+                                            <option value="15">15 Gün (İtiraz)</option>
+                                            <option value="7">7 Gün (Acil/CMK)</option>
+                                            <option value="30">30 Gün (İdare)</option>
+                                            <option value="60">60 Gün (İYUK Dava)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Son Tarih / Duruşma</label>
+                                        <input id="dlDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-navy-900">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Saat</label>
+                                        <input id="dlTime" type="time" value="09:30" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-plus"></i> Ajandaya Ekle
+                                </button>
+                            </form>
+
+                            <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+                                <button type="button" onclick="requestNotificationPermission()" class="flex-1 py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition">
+                                    <i class="fa-solid fa-bell mr-1"></i> Bildirim İzni Ver
+                                </button>
+                                <button type="button" onclick="sendTestNotification()" class="flex-1 py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                                    <i class="fa-solid fa-mobile-screen mr-1"></i> Test Bildirimi
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Liste -->
+                        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-base font-bold text-navy-900">Kayıtlı Duruşma ve Yasal Süreler</h3>
+                                <span class="text-xs text-slate-400">Takvim için .ICS indirebilirsiniz</span>
+                            </div>
+                            <div id="deadlinesFullList" class="space-y-3">
+                                <!-- JS dolduracak -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. SEKME: SERBEST AVUKAT e-SMM MODÜLÜ -->
+                <section id="sec-esmm" class="app-section hidden space-y-5">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Hesaplama Formu -->
+                        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                            <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2 mb-4"><i class="fa-solid fa-receipt text-emerald-600"></i> e-SMM (Serbest Meslek Makbuzu) Düzenle</h3>
+                            
+                            <div class="space-y-3.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Müvekkil Adı / Unvan</label>
+                                        <input id="smmClient" type="text" placeholder="Örn: ABC İnşaat Ltd. Şti." oninput="calcESMM()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">TCKN / VKN</label>
+                                        <input id="smmTaxNo" type="text" placeholder="1234567890" oninput="calcESMM()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">İlgili Dava Dosyası / Hizmet Açıklaması</label>
+                                    <input id="smmDesc" type="text" value="Hukuki Danışmanlık ve Dava Vekalet Ücreti" oninput="calcESMM()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tutar Türü</label>
+                                        <select id="smmMode" onchange="calcESMM()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                            <option value="gross">Brüt Tutardan Hesapla</option>
+                                            <option value="net">Net Tahsilattan Hesapla</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tutar (₺)</label>
+                                        <input id="smmAmount" type="number" min="0" step="0.01" value="10000" oninput="calcESMM()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold outline-none">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Stopaj (GV) Oranı</label>
+                                        <select id="smmStopajRate" onchange="calcESMM()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                            <option value="0.20">%20 (Kurum/Şirket Müvekkil)</option>
+                                            <option value="0">%0 (Gerçek Kişi / Stopajsız)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">KDV Oranı</label>
+                                        <select id="smmVatRate" onchange="calcESMM()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                            <option value="0.20">%20 (Genel Oran)</option>
+                                            <option value="0.10">%10 (İndirimli Oran)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="pt-3 flex gap-2">
+                                    <button type="button" onclick="saveESMM()" class="flex-1 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-floppy-disk"></i> RAM'e Kaydet
+                                    </button>
+                                    <button type="button" onclick="window.print()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition flex items-center gap-2">
+                                        <i class="fa-solid fa-print"></i> Yazdır / PDF
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Canlı Makbuz Önizleme (Yazdırılabilir) -->
+                        <div id="printArea" class="lg:col-span-6 bg-white rounded-2xl border-2 border-dashed border-slate-300 p-6 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-start justify-between border-b border-slate-200 pb-4 mb-4">
+                                    <div>
+                                        <h4 class="font-extrabold text-navy-900 text-lg">SERBEST MESLEK MAKBUZU</h4>
+                                        <p class="text-xs text-slate-500">e-SMM Taslak Önizleme (GİB / UYAP Uyumlu)</p>
+                                    </div>
+                                    <div class="text-right text-xs text-slate-600">
+                                        <p id="prevDate" class="font-semibold"></p>
+                                        <p id="prevUserName" class="font-bold text-navy-900 mt-0.5"></p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl mb-4">
+                                    <div><span class="text-slate-500 block">Müvekkil:</span> <strong id="prevClient">-</strong></div>
+                                    <div><span class="text-slate-500 block">VKN / TCKN:</span> <strong id="prevTaxNo">-</strong></div>
+                                    <div class="col-span-2"><span class="text-slate-500 block">Hizmet Açıklaması:</span> <strong id="prevDesc">-</strong></div>
+                                </div>
+
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                                        <span class="text-slate-600">Brüt Ücret</span>
+                                        <strong id="prevGross">0,00 ₺</strong>
+                                    </div>
+                                    <div class="flex justify-between py-1.5 border-b border-slate-100 text-red-600">
+                                        <span id="prevStopajLabel">Gelir Vergisi Stopajı (%20)</span>
+                                        <strong id="prevStopaj">- 0,00 ₺</strong>
+                                    </div>
+                                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                                        <span class="text-slate-600">Net Ücret</span>
+                                        <strong id="prevNetFee">0,00 ₺</strong>
+                                    </div>
+                                    <div class="flex justify-between py-1.5 border-b border-slate-100 text-blue-700">
+                                        <span id="prevVatLabel">KDV (%20)</span>
+                                        <strong id="prevVat">+ 0,00 ₺</strong>
+                                    </div>
+                                    <div class="flex justify-between py-3 px-3 rounded-xl bg-navy-900 text-white text-base mt-2">
+                                        <span class="font-bold">Tahsil Edilecek Toplam</span>
+                                        <strong id="prevTotal" class="text-gold-400">0,00 ₺</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="text-[10px] text-slate-400 text-center mt-4">Bu önizleme bilgilendirme amaçlıdır. Resmi e-SMM kesimi için GİB / özel entegratör kullanınız.</p>
+                        </div>
+                    </div>
+
+                    <!-- Kesilen Makbuzlar Listesi -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <h4 class="font-bold text-navy-900 text-sm mb-3">Oturumda Kaydedilen e-SMM Listesi</h4>
+                        <div id="esmmList" class="overflow-x-auto text-xs"></div>
+                    </div>
+                </section>
+
+                <!-- 8. SEKME: UYAP ENTEGRASYON MERKEZİ -->
+                <section id="sec-uyap" class="app-section hidden space-y-5">
+                    <!-- Şeffaf Güvenlik Kartı -->
+                    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 sm:p-5 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-info text-blue-600 text-xl mt-0.5 shrink-0"></i>
+                        <div class="text-xs sm:text-sm text-blue-900 leading-relaxed">
+                            <p class="font-bold mb-1">UYAP Güvenlik ve e-İmza Bilgilendirmesi</p>
+                            <p>Tarayıcı güvenlik politikaları (CORS / Sandbox) ve Adalet Bakanlığı e-İmza/Mali Mühür protokolleri gereği gerçek zamanlı UYAP dosya gönderimi ve imzalama işlemi yalnızca resmi <strong>UYAP Avukat Portalı</strong> üzerinden gerçekleştirilmelidir. Bu merkez üzerinden dosya verilerini <strong>JSON/Metin olarak içe aktarabilir</strong> ve dilekçelerinizi <strong>UYAP uyumlu .UDF formatında</strong> dışa aktarabilirsiniz.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- İçe Aktarım -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <h3 class="font-bold text-navy-900 flex items-center gap-2 mb-3"><i class="fa-solid fa-file-import text-gold-600"></i> UYAP Dosya İçe Aktar (JSON / Metin)</h3>
+                            <textarea id="uyapImportText" rows="6" placeholder='Örnek: {"dosyaNo":"2026/128 E.","mahkeme":"Gaziantep 3. İş Mahkemesi","davaci":"Mehmet Kaya","davali":"XYZ A.Ş."}'
+                                class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs outline-none focus:border-navy-900 mb-3"></textarea>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="importUYAPCase()" class="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-xs transition flex items-center gap-2">
+                                    <i class="fa-solid fa-upload"></i> Dosyayı RAM'e Aktar
+                                </button>
+                                <button type="button" onclick="fillSampleUYAP()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+                                    Örnek Veri Doldur
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Aktarılan Dosyalar -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <h3 class="font-bold text-navy-900 flex items-center gap-2 mb-3"><i class="fa-solid fa-folder-tree text-blue-600"></i> Aktif UYAP Dosyalarım (RAM)</h3>
+                            <div id="uyapCasesList" class="space-y-2.5 max-h-72 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+
+        <!-- MOBİL ALT NAVİGASYON ÇUBUĞU -->
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex items-center justify-around px-1 pt-2 mobile-safe-bottom no-print shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+            <button type="button" onclick="navigateTo('dashboard')" data-nav="dashboard" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 text-navy-900">
+                <i class="fa-solid fa-house text-base"></i><span class="text-[10px] font-bold">Ana Sayfa</span>
+            </button>
+            <button type="button" onclick="navigateTo('petition')" data-nav="petition" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 text-slate-400">
+                <i class="fa-solid fa-file-pen text-base"></i><span class="text-[10px] font-semibold">Dilekçe</span>
+            </button>
+            <button type="button" onclick="navigateTo('deadlines')" data-nav="deadlines" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 text-slate-400">
+                <i class="fa-solid fa-bell text-base"></i><span class="text-[10px] font-semibold">Süreler</span>
+            </button>
+            <button type="button" onclick="navigateTo('esmm')" data-nav="esmm" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 text-slate-400">
+                <i class="fa-solid fa-receipt text-base"></i><span class="text-[10px] font-semibold">e-SMM</span>
+            </button>
+            <button type="button" onclick="toggleMobileDrawer(true)" class="flex flex-col items-center gap-0.5 px-2 py-1 text-slate-400">
+                <i class="fa-solid fa-ellipsis text-base"></i><span class="text-[10px] font-semibold">Menü</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT (ZERO-STORAGE / RAM-ONLY)       -->
+    <!-- ========================================== -->
+    <script>
+        /**
+         * KVKK Sıfır-Depolama (Zero-Storage) Mimarisi:
+         * localStorage, sessionStorage, IndexedDB ve document.cookie KESİNLİKLE kullanılmaz.
+         * Tüm veriler yalnızca RAM_STATE nesnesinde yaşar. Sayfa yenilendiğinde tamamen sıfırlanır.
+         */
+        let RAM_STATE = {
+            user: null,
+            deadlines: [],
+            cases: [],
+            receipts: []
+        };
+
+        const MENU_ITEMS = [
+            { id: 'dashboard', label: 'Genel Bakış', icon: 'fa-solid fa-chart-pie' },
+            { id: 'petition', label: 'AI Dilekçe Oluştur', icon: 'fa-solid fa-file-signature' },
+            { id: 'check', label: 'Dilekçe Hata Kontrol', icon: 'fa-solid fa-magnifying-glass-chart' },
+            { id: 'contract', label: 'Sözleşme Risk Analizi', icon: 'fa-solid fa-file-contract' },
+            { id: 'precedent', label: 'Emsal Karar Arama', icon: 'fa-solid fa-book-open' },
+            { id: 'deadlines', label: 'Duruşma & Süreler', icon: 'fa-solid fa-bell' },
+            { id: 'esmm', label: 'e-SMM Makbuz', icon: 'fa-solid fa-receipt' },
+            { id: 'uyap', label: 'UYAP Merkezi', icon: 'fa-solid fa-building-columns' }
+        ];
+
+        // ==========================================
+        // TOAST VE MODAL YARDIMCILARI (alert/confirm yok)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                error: 'bg-red-600 text-white border-red-700',
+                warning: 'bg-amber-500 text-navy-950 border-amber-600',
+                info: 'bg-navy-900 text-white border-slate-700'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span class="flex-1">${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(20px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        let modalCallback = null;
+        function openModal({ title, message, confirmText = 'Onayla', onConfirm }) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('modalConfirmBtn').textContent = confirmText;
+            modalCallback = onConfirm;
+            const modal = document.getElementById('customModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeModal() {
+            const modal = document.getElementById('customModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modalCallback = null;
+        }
+        document.getElementById('modalCancelBtn').addEventListener('click', closeModal);
+        document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+            if (typeof modalCallback === 'function') modalCallback();
+            closeModal();
+        });
+
+        // ==========================================
+        // GEMINI API ÇAĞRISI (Exponential Backoff ile)
+        // ==========================================
+        async function callGeminiAPI(prompt, systemInstruction = "") {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {})
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Yapay zeka boş yanıt döndürdü.");
+                    return text;
+                } catch (err) {
+                    if (attempt === delays.length) throw err;
+                    await new Promise(res => setTimeout(res, delays[attempt]));
+                }
+            }
+        }
+
+        function setButtonLoading(btnId, loading, originalHTML) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            if (loading) {
+                btn.dataset.orig = btn.innerHTML;
+                btn.disabled = true;
+                btn.classList.add('opacity-70', 'cursor-not-allowed');
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Analiz Ediliyor...`;
+            } else {
+                btn.disabled = false;
+                btn.classList.remove('opacity-70', 'cursor-not-allowed');
+                btn.innerHTML = originalHTML || btn.dataset.orig || 'Tamam';
+            }
+        }
+
+        // ==========================================
+        // 1. AUTH (RAM-ONLY GİRİŞ / KAYIT / WIPE)
+        // ==========================================
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('loginForm');
+            const regForm = document.getElementById('registerForm');
+            const loginBtn = document.getElementById('tabLoginBtn');
+            const regBtn = document.getElementById('tabRegisterBtn');
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+                loginBtn.className = "flex-1 py-2.5 text-sm font-bold rounded-lg bg-white text-navy-900 shadow-sm transition";
+                regBtn.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-500 hover:text-navy-900 transition";
+            } else {
+                loginForm.classList.add('hidden');
+                regForm.classList.remove('hidden');
+                regBtn.className = "flex-1 py-2.5 text-sm font-bold rounded-lg bg-white text-navy-900 shadow-sm transition";
+                loginBtn.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-500 hover:text-navy-900 transition";
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            startSession({
+                name: email.includes('demo') ? 'Av. Demo Kullanıcı' : `Av. ${email.split('@')[0]}`,
+                email,
+                baroSicil: '2714502',
+                baroCity: 'Gaziantep Barosu'
+            }, false);
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            startSession({
+                name: document.getElementById('regName').value.trim(),
+                email: document.getElementById('regEmail').value.trim(),
+                baroSicil: document.getElementById('regBaro').value.trim(),
+                baroCity: document.getElementById('regBaroCity').value.trim()
+            }, false);
+        }
+
+        function loginAsDemo() {
+            startSession({
+                name: 'Av. Mehmet Demir (Demo)',
+                email: 'demo@hukukburosu.av.tr',
+                baroSicil: '2714502',
+                baroCity: 'Gaziantep Barosu'
+            }, true);
+        }
+
+        function startSession(user, loadSampleData) {
+            RAM_STATE.user = user;
+            if (loadSampleData) {
+                const today = new Date();
+                const d1 = new Date(today); d1.setDate(today.getDate() + 3);
+                const d2 = new Date(today); d2.setDate(today.getDate() + 12);
+                RAM_STATE.deadlines = [
+                    { id: 1, title: '2026/142 E. - Cevap Dilekçesi (UETS)', court: 'Gaziantep 2. İş Mahkemesi', date: d1.toISOString().split('T')[0], time: '17:00' },
+                    { id: 2, title: '2025/881 E. - Ön İnceleme Duruşması', court: 'İstanbul 5. Asliye Hukuk', date: d2.toISOString().split('T')[0], time: '10:15' }
+                ];
+                RAM_STATE.cases = [
+                    { id: 1, dosyaNo: '2026/142 E.', mahkeme: 'Gaziantep 2. İş Mahkemesi', davaci: 'Ahmet Yılmaz', davali: 'Örnek Tekstil A.Ş.' }
+                ];
+                RAM_STATE.receipts = [
+                    { id: 1, date: today.toLocaleDateString('tr-TR'), client: 'Örnek Tekstil A.Ş.', desc: 'Vekalet Ücreti', gross: 10000, total: 10000 }
+                ];
+            }
+
+            document.getElementById('sidebarUserName').textContent = user.name;
+            document.getElementById('sidebarUserBaro').textContent = `Sicil: ${user.baroSicil} | ${user.baroCity}`;
+            document.getElementById('dashWelcomeName').textContent = user.name;
+            document.getElementById('prevUserName').textContent = user.name;
+            document.getElementById('prevDate').textContent = new Date().toLocaleDateString('tr-TR');
+
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('appScreen').classList.remove('hidden');
+
+            buildNavMenus();
+            navigateTo('dashboard');
+            calcESMM();
+            refreshAllViews();
+            showToast('RAM-Only güvenli oturum başlatıldı.', 'success');
+        }
+
+        function wipeAllMemory(logout = true) {
+            RAM_STATE = { user: null, deadlines: [], cases: [], receipts: [] };
+            document.querySelectorAll('textarea').forEach(el => el.value = '');
+            ['checkOutput', 'contractOutput', 'precOutput'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = '';
+            });
+            if (logout) {
+                document.getElementById('appScreen').classList.add('hidden');
+                document.getElementById('authScreen').classList.remove('hidden');
+                showToast('Tüm RAM belleği temizlendi ve oturum kapatıldı.', 'warning');
+            } else {
+                refreshAllViews();
+                showToast('Tüm geçici veriler sıfırlandı (Wipe).', 'warning');
+            }
+        }
+
+        function confirmWipeMemory() {
+            openModal({
+                title: 'Acil Bellek Temizle (Wipe)',
+                message: 'RAM belleğindeki tüm dilekçeler, duruşmalar, UYAP dosyaları, makbuzlar ve oturum kalıcı olarak sıfırlanacaktır. Devam edilsin mi?',
+                confirmText: 'Evet, Tümünü Temizle',
+                onConfirm: () => wipeAllMemory(true)
+            });
+        }
+
+        function confirmLogout() {
+            openModal({
+                title: 'Oturumu Kapat',
+                message: 'Oturum kapatıldığında KVKK Sıfır-Depolama gereği bellekteki tüm verileriniz silinecektir.',
+                confirmText: 'Çıkış Yap ve Sil',
+                onConfirm: () => wipeAllMemory(true)
+            });
+        }
+
+        // ==========================================
+        // KVKK ANONİMLEŞTİRME (MASKELEME)
+        // ==========================================
+        function anonymizeInputFields(ids) {
+            let changed = false;
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el || !el.value) return;
+                let text = el.value;
+                // 11 haneli TCKN maskele
+                text = text.replace(/\b\d{11}\b/g, '[TCKN_GİZLENDİ]');
+                // IBAN maskele
+                text = text.replace(/\bTR\d{2}\s?(\d{4}\s?){5}\d{2}\b/gi, '[IBAN_GİZLENDİ]');
+                // Telefon maskele
+                text = text.replace(/(\+90|0)?\s?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}/g, '[TEL_GİZLENDİ]');
+                // E-posta maskele
+                text = text.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[EPOSTA_GİZLENDİ]');
+                if (text !== el.value) {
+                    el.value = text;
+                    changed = true;
+                }
+            });
+            if (changed) {
+                showToast('Hassas kişisel veriler (TCKN, Tel, IBAN, E-posta) maskelendi.', 'success');
+            } else {
+                showToast('Maskelenecek TCKN, IBAN veya telefon formatı bulunamadı.', 'info');
+            }
+        }
+
+        // ==========================================
+        // NAVİGASYON
+        // ==========================================
+        function buildNavMenus() {
+            const desktopNav = document.getElementById('desktopNav');
+            const drawerNav = document.getElementById('mobileDrawerNav');
+            const html = MENU_ITEMS.map(item => `
+                <button type="button" onclick="navigateTo('${item.id}'); toggleMobileDrawer(false);" data-nav="${item.id}"
+                    class="side-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition">
+                    <i class="${item.icon} w-5 text-center"></i>
+                    <span>${item.label}</span>
+                </button>
+            `).join('');
+            desktopNav.innerHTML = html;
+            drawerNav.innerHTML = html;
+        }
+
+        function navigateTo(secId) {
+            document.querySelectorAll('.app-section').forEach(s => s.classList.add('hidden'));
+            const target = document.getElementById(`sec-${secId}`);
+            if (target) target.classList.remove('hidden');
+
+            const item = MENU_ITEMS.find(m => m.id === secId);
+            if (item) document.getElementById('pageTitle').textContent = item.label;
+
+            // Aktif menü stilleri
+            document.querySelectorAll('.side-nav-btn').forEach(btn => {
+                if (btn.dataset.nav === secId) {
+                    btn.className = "side-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-gold-500 text-navy-950 shadow transition";
+                } else {
+                    btn.className = "side-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition";
+                }
+            });
+
+            document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+                if (btn.dataset.nav === secId) {
+                    btn.classList.add('text-navy-900');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('text-navy-900');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMobileDrawer(open) {
+            const drawer = document.getElementById('mobileDrawer');
+            if (open) drawer.classList.remove('hidden');
+            else drawer.classList.add('hidden');
+        }
+
+        // ==========================================
+        // 3. AI DİLEKÇE OLUŞTURUCU
+        // ==========================================
+        async function generatePetitionAI() {
+            const type = document.getElementById('petType').value;
+            const docType = document.getElementById('petDocType').value;
+            const court = document.getElementById('petCourt').value.trim() || 'İLGİLİ MAHKEME HAKİMLİĞİNE';
+            const plaintiff = document.getElementById('petPlaintiff').value.trim() || '[DAVACI_ADI]';
+            const defendant = document.getElementById('petDefendant').value.trim() || '[DAVALI_ADI]';
+            const summary = document.getElementById('petSummary').value.trim();
+            const evidence = document.getElementById('petEvidence').value.trim() || 'Yasal her türlü delil';
+            const demand = document.getElementById('petDemand').value.trim() || 'Davamızın kabulüne karar verilmesi';
+
+            if (!summary) {
+                showToast('Lütfen olay özetini kısaca yazınız.', 'warning');
+                return;
+            }
+
+            setButtonLoading('btnGenPetition', true);
+            const prompt = `Aşağıdaki bilgilere göre Türkiye Cumhuriyeti mevzuatına (${type}) uygun, resmi, ikna edici ve profesyonel bir ${docType} oluştur.
+Mahkeme: ${court}
+Davacı / Müvekkil: ${plaintiff}
+Davalı / Karşı Taraf: ${defendant}
+Olay Özeti: ${summary}
+Hukuki Sebepler ve Deliller: ${evidence}
+Sonuç ve Talep: ${demand}
+Vekil: ${RAM_STATE.user?.name || 'Av. [AD_SOYAD]'}`;
+
+            try {
+                const res = await callGeminiAPI(prompt, "Sen uzman bir Türk avukatısın. HMK, CMK ve İYUK standartlarına birebir uyan, resmi dilde, düzenli başlıklı dilekçe metni üret.");
+                document.getElementById('petOutput').value = res;
+                showToast('Dilekçe taslağı başarıyla oluşturuldu.', 'success');
+            } catch (err) {
+                showToast('Dilekçe oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.', 'error');
+            } finally {
+                setButtonLoading('btnGenPetition', false, '<i class="fa-solid fa-wand-magic-sparkles text-gold-400"></i> AI ile Dilekçe Oluştur');
+            }
+        }
+
+        // ==========================================
+        // 4. AI DİLEKÇE HATA KONTROLÜ
+        // ==========================================
+        async function checkPetitionAI() {
+            const text = document.getElementById('checkInput').value.trim();
+            if (!text) return showToast('Lütfen kontrol edilecek dilekçe metnini yapıştırın.', 'warning');
+
+            setButtonLoading('btnCheckPetition', true);
+            const out = document.getElementById('checkOutput');
+            out.innerHTML = `<div class="flex items-center gap-2 text-navy-900 font-semibold"><i class="fa-solid fa-spinner fa-spin text-gold-600"></i> Dilekçe usul, görev/yetki ve zamanaşımı açısından inceleniyor...</div>`;
+
+            try {
+                const res = await callGeminiAPI(
+                    `Aşağıdaki dilekçe metnini incele ve maddeler halinde şu başlıklarla raporla:\n1. Usul Eksiklikleri\n2. Görev ve Yetki Riski\n3. Zamanaşımı / Hak Düşürücü Süre Uyarıları\n4. Eksik Delil ve Hukuki Dayanaklar\n5. İmla / Anlatım ve Revize Önerileri\n\nMetin:\n${text}`,
+                    "Sen kıdemli bir Türk hukuku usul uzmanısın. Net, maddeli ve uygulanabilir bir denetim raporu hazırla."
+                );
+                out.textContent = res;
+                showToast('Dilekçe hata analizi tamamlandı.', 'success');
+            } catch (err) {
+                out.textContent = "Analiz sırasında bağlantı hatası oluştu.";
+                showToast('Hata kontrolü başarısız oldu.', 'error');
+            } finally {
+                setButtonLoading('btnCheckPetition', false, '<i class="fa-solid fa-shield-virus text-gold-400"></i> Hata ve Usul Analizi Yap');
+            }
+        }
+
+        // ==========================================
+        // 5. AI SÖZLEŞME RİSK ANALİZİ
+        // ==========================================
+        async function analyzeContractAI() {
+            const text = document.getElementById('contractInput').value.trim();
+            if (!text) return showToast('Lütfen analiz edilecek sözleşme metnini yapıştırın.', 'warning');
+
+            setButtonLoading('btnCheckContract', true);
+            const out = document.getElementById('contractOutput');
+            out.innerHTML = `<div class="flex items-center gap-2 text-navy-900 font-semibold"><i class="fa-solid fa-spinner fa-spin text-gold-600"></i> Sözleşme TBK, TTK ve KVKK kapsamında taranıyor...</div>`;
+
+            try {
+                const res = await callGeminiAPI(
+                    `Aşağıdaki sözleşme metnini incele ve maddeler halinde raporla:\n1. Eksik Koruyucu Maddeler (Gizlilik, Fesih, Mücbir Sebep, Yetkili Mahkeme vb.)\n2. Tek Taraflı / Ağır Riskli Hükümler\n3. TBK / KVKK Aykırılık İhtimalleri\n4. Önerilen Revize Metinleri\n\nSözleşme:\n${text}`,
+                    "Sen kurumsal sözleşmeler hukuku alanında uzman bir avukatsın. Riskleri somut olarak işaret et."
+                );
+                out.textContent = res;
+                showToast('Sözleşme risk analizi tamamlandı.', 'success');
+            } catch (err) {
+                out.textContent = "Sözleşme analizi sırasında hata oluştu.";
+                showToast('Analiz tamamlanamadı.', 'error');
+            } finally {
+                setButtonLoading('btnCheckContract', false, '<i class="fa-solid fa-triangle-exclamation text-gold-400"></i> Sözleşmeyi Risklere Karşı İncele');
+            }
+        }
+
+        // ==========================================
+        // 6. AI EMSAL KARAR ARAMA
+        // ==========================================
+        async function searchPrecedentAI() {
+            const court = document.getElementById('precCourt').value;
+            const query = document.getElementById('precQuery').value.trim();
+            if (!query) return showToast('Lütfen arama konusunu veya anahtar kelimeleri girin.', 'warning');
+
+            setButtonLoading('btnSearchPrec', true);
+            const out = document.getElementById('precOutput');
+            out.innerHTML = `<div class="flex items-center gap-2 text-navy-900 font-semibold"><i class="fa-solid fa-spinner fa-spin text-gold-600"></i> ${court} içtihat ilkeleri araştırılıyor...</div>`;
+
+            try {
+                const res = await callGeminiAPI(
+                    `Konu: "${query}"\nHedef Yüksek Mahkeme: ${court}\n\nLütfen bu konuda:\n1. İlgili ${court} Dairesi / Kurulu\n2. Yerleşik Hukuki İlkeler ve İspat Kuralları\n3. Resmi karar arama portalında kullanılacak en etkili anahtar kelime kombinasyonları\n4. Uygulamaya yönelik emsal değerlendirme özeti ver. (Uydurma esas/karar numarası verme, ilke bazlı ve doğrulamaya yönlendiren bilgi ver.)`,
+                    "Sen Türk yüksek yargı içtihatları konusunda uzman bir hukuk araştırmacısısın. Kesinlikle uydurma dosya numarası yazma; gerçekçi ilke ve arama stratejisi sun."
+                );
+                out.textContent = res;
+                showToast('Emsal karar analizi hazır.', 'success');
+            } catch (err) {
+                out.textContent = "Arama sırasında hata oluştu.";
+                showToast('İçtihat araması başarısız oldu.', 'error');
+            } finally {
+                setButtonLoading('btnSearchPrec', false, '<i class="fa-solid fa-magnifying-glass text-gold-400"></i> İçtihat Ara');
+            }
+        }
+
+        // ==========================================
+        // 7. DURUŞMA, SÜRE TAKİBİ & BİLDİRİMLER
+        // ==========================================
+        function calculateLegalDeadline() {
+            const start = document.getElementById('dlStartDate').value;
+            const days = parseInt(document.getElementById('dlRule').value, 10);
+            if (!start || !days) return;
+            const dt = new Date(start);
+            dt.setDate(dt.getDate() + days);
+            document.getElementById('dlDate').value = dt.toISOString().split('T')[0];
+            showToast(`+${days} gün hesaplanarak son tarih güncellendi.`, 'info');
+        }
+
+        function addDeadline(e) {
+            e.preventDefault();
+            const title = document.getElementById('dlTitle').value.trim();
+            const court = document.getElementById('dlCourt').value.trim() || 'Belirtilmedi';
+            const date = document.getElementById('dlDate').value;
+            const time = document.getElementById('dlTime').value || '09:30';
+
+            RAM_STATE.deadlines.push({ id: Date.now(), title, court, date, time });
+            e.target.reset();
+            refreshAllViews();
+            showToast('Duruşma / süre ajandaya eklendi.', 'success');
+        }
+
+        function deleteDeadline(id) {
+            RAM_STATE.deadlines = RAM_STATE.deadlines.filter(d => d.id !== id);
+            refreshAllViews();
+            showToast('Kayıt silindi.', 'info');
+        }
+
+        function downloadICS(id) {
+            const d = RAM_STATE.deadlines.find(x => x.id === id);
+            if (!d) return;
+            const dtStart = d.date.replace(/-/g, '') + 'T' + d.time.replace(':', '') + '00';
+            const ics = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//HukukBuro AI//TR',
+                'BEGIN:VEVENT',
+                `UID:${d.id}@hukukburo.ai`,
+                `DTSTART:${dtStart}`,
+                `SUMMARY:${d.title}`,
+                `LOCATION:${d.court}`,
+                `DESCRIPTION:HukukBuro AI yasal süre / duruşma hatırlatması`,
+                'END:VEVENT',
+                'END:VCALENDAR'
+            ].join('\r\n');
+            triggerDownload(ics, `hukukburo-${d.id}.ics`, 'text/calendar;charset=utf-8');
+            showToast('.ICS takvim dosyası indirildi.', 'success');
+        }
+
+        function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                return showToast('Tarayıcınız bildirimleri desteklemiyor.', 'warning');
+            }
+            Notification.requestPermission().then(perm => {
+                if (perm === 'granted') showToast('Bildirim izni onaylandı!', 'success');
+                else showToast('Bildirim izni reddedildi.', 'warning');
+            });
+        }
+
+        function sendTestNotification() {
+            if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('HukukBüro AI - Kritik Süre Uyarısı', {
+                    body: 'Test bildirimi başarılı! Yaklaşan UETS ve duruşma süreleriniz buradan bildirilecektir.'
+                });
+                showToast('Masaüstü/Mobil bildirim ve titreşim gönderildi.', 'success');
+            } else {
+                showToast('Önce "Bildirim İzni Ver" butonuna tıklayarak izin verin.', 'info');
+            }
+        }
+
+        // ==========================================
+        // 8. SERBEST AVUKAT e-SMM MODÜLÜ
+        // ==========================================
+        function fmtTL(val) {
+            return new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val) + ' ₺';
+        }
+
+        function calcESMM() {
+            const client = document.getElementById('smmClient').value.trim() || '-';
+            const taxNo = document.getElementById('smmTaxNo').value.trim() || '-';
+            const desc = document.getElementById('smmDesc').value.trim() || '-';
+            const mode = document.getElementById('smmMode').value;
+            const amount = parseFloat(document.getElementById('smmAmount').value) || 0;
+            const stopajRate = parseFloat(document.getElementById('smmStopajRate').value) || 0;
+            const vatRate = parseFloat(document.getElementById('smmVatRate').value) || 0.20;
+
+            let gross = 0;
+            if (mode === 'gross') {
+                gross = amount;
+            } else {
+                // Net = Brüt * (1 - stopaj + kdv)
+                const factor = 1 - stopajRate + vatRate;
+                gross = factor > 0 ? amount / factor : 0;
+            }
+
+            const stopaj = gross * stopajRate;
+            const netFee = gross - stopaj;
+            const vat = gross * vatRate;
+            const total = netFee + vat;
+
+            document.getElementById('prevClient').textContent = client;
+            document.getElementById('prevTaxNo').textContent = taxNo;
+            document.getElementById('prevDesc').textContent = desc;
+            document.getElementById('prevStopajLabel').textContent = `Gelir Vergisi Stopajı (%${Math.round(stopajRate * 100)})`;
+            document.getElementById('prevVatLabel').textContent = `KDV (%${Math.round(vatRate * 100)})`;
+            document.getElementById('prevGross').textContent = fmtTL(gross);
+            document.getElementById('prevStopaj').textContent = '- ' + fmtTL(stopaj);
+            document.getElementById('prevNetFee').textContent = fmtTL(netFee);
+            document.getElementById('prevVat').textContent = '+ ' + fmtTL(vat);
+            document.getElementById('prevTotal').textContent = fmtTL(total);
+
+            return { client, taxNo, desc, gross, total };
+        }
+
+        function saveESMM() {
+            const data = calcESMM();
+            if (data.gross <= 0) return showToast('Lütfen geçerli bir tutar giriniz.', 'warning');
+            RAM_STATE.receipts.unshift({
+                id: Date.now(),
+                date: new Date().toLocaleDateString('tr-TR'),
+                client: data.client,
+                desc: data.desc,
+                gross: data.gross,
+                total: data.total
+            });
+            refreshAllViews();
+            showToast('e-SMM taslağı RAM belleğine kaydedildi.', 'success');
+        }
+
+        // ==========================================
+        // 9. UYAP ENTEGRASYON MERKEZİ
+        // ==========================================
+        function fillSampleUYAP() {
+            document.getElementById('uyapImportText').value = JSON.stringify({
+                dosyaNo: "2026/309 E.",
+                mahkeme: "Gaziantep 4. Asliye Hukuk Mahkemesi",
+                davaci: "Ayşe Demir",
+                davali: "Kuzey Lojistik Ltd. Şti."
+            }, null, 2);
+        }
+
+        function importUYAPCase() {
+            const raw = document.getElementById('uyapImportText').value.trim();
+            if (!raw) return showToast('Lütfen JSON formatında UYAP dosya bilgisi yapıştırın.', 'warning');
+            try {
+                const parsed = JSON.parse(raw);
+                RAM_STATE.cases.unshift({
+                    id: Date.now(),
+                    dosyaNo: parsed.dosyaNo || 'Belirtilmedi',
+                    mahkeme: parsed.mahkeme || 'Belirtilmedi',
+                    davaci: parsed.davaci || '-',
+                    davali: parsed.davali || '-'
+                });
+                document.getElementById('uyapImportText').value = '';
+                refreshAllViews();
+                showToast('UYAP dosyası RAM belleğine aktarıldı.', 'success');
+            } catch (err) {
+                showToast('Geçersiz JSON formatı. "Örnek Veri Doldur" butonunu kullanabilirsiniz.', 'error');
+            }
+        }
+
+        function loadCaseToPetition(id) {
+            const c = RAM_STATE.cases.find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('petCourt').value = `${c.mahkeme} Hakimliğine`;
+            document.getElementById('petPlaintiff').value = c.davaci;
+            document.getElementById('petDefendant').value = c.davali;
+            navigateTo('petition');
+            showToast(`${c.dosyaNo} bilgileri dilekçe formuna aktarıldı.`, 'success');
+        }
+
+        // ==========================================
+        // DOSYA İNDİRME VE KOPYALAMA
+        // ==========================================
+        function copyText(id) {
+            const el = document.getElementById(id);
+            if (!el || !el.value) return showToast('Kopyalanacak metin yok.', 'warning');
+            el.select();
+            document.execCommand('copy');
+            showToast('Metin panoya kopyalandı.', 'success');
+        }
+
+        function triggerDownload(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadText(id, filename, mimeType) {
+            const val = document.getElementById(id)?.value || '';
+            if (!val.trim()) return showToast('İndirilecek metin bulunamadı.', 'warning');
+            triggerDownload(val, filename, mimeType);
+            showToast(`${filename} indirildi.`, 'success');
+        }
+
+        function downloadUDF(id, baseName) {
+            const val = document.getElementById(id)?.value || '';
+            if (!val.trim()) return showToast('İndirilecek dilekçe metni bulunamadı.', 'warning');
+            const safeXml = val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const udfContent = `<?xml version="1.0" encoding="UTF-8"?>\n<template format_id="1.8">\n<content><![CDATA[${safeXml}]]></content>\n<properties><pageFormat mediaSizeName="1"/></properties>\n</template>`;
+            triggerDownload(udfContent, `${baseName}.udf`, 'application/xml;charset=utf-8');
+            showToast('UYAP uyumlu .UDF taslak dosyası indirildi.', 'success');
+        }
+
+        // ==========================================
+        // ARAYÜZ GÜNCELLEME (RENDER)
+        // ==========================================
+        function daysLeft(dateStr) {
+            const now = new Date(); now.setHours(0,0,0,0);
+            const target = new Date(dateStr); target.setHours(0,0,0,0);
+            return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+        }
+
+        function refreshAllViews() {
+            // İstatistikler
+            document.getElementById('statHearings').textContent = RAM_STATE.deadlines.length;
+            document.getElementById('statCritical').textContent = RAM_STATE.deadlines.filter(d => daysLeft(d.date) <= 7).length;
+            document.getElementById('statCases').textContent = RAM_STATE.cases.length;
+            const totalRev = RAM_STATE.receipts.reduce((sum, r) => sum + (r.total || 0), 0);
+            document.getElementById('statRevenue').textContent = fmtTL(totalRev);
+
+            // Dashboard & Süre Listesi
+            const sorted = [...RAM_STATE.deadlines].sort((a, b) => a.date.localeCompare(b.date));
+            const dlHtml = sorted.length === 0
+                ? `<p class="text-xs text-slate-400 py-6 text-center">Henüz kayıtlı duruşma veya UETS süresi bulunmuyor.</p>`
+                : sorted.map(d => {
+                    const left = daysLeft(d.date);
+                    const badge = left <= 7
+                        ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">${left < 0 ? 'Geçti' : left + ' gün kaldı'}</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">${left} gün</span>`;
+                    return `
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <p class="text-xs sm:text-sm font-bold text-navy-900 truncate">${d.title}</p>
+                                    ${badge}
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-solid fa-building-columns mr-1"></i>${d.court} • <i class="fa-regular fa-clock ml-1 mr-1"></i>${d.date} ${d.time}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="downloadICS(${d.id})" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-semibold text-navy-900">.ICS</button>
+                                <button type="button" onclick="deleteDeadline(${d.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+            document.getElementById('dashboardDeadlinesList').innerHTML = dlHtml;
+            document.getElementById('deadlinesFullList').innerHTML = dlHtml;
+
+            // UYAP Dosyaları
+            const uyapEl = document.getElementById('uyapCasesList');
+            uyapEl.innerHTML = RAM_STATE.cases.length === 0
+                ? `<p class="text-xs text-slate-400 py-6 text-center">Henüz içe aktarılan UYAP dosyası yok.</p>`
+                : RAM_STATE.cases.map(c => `
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-navy-900">${c.dosyaNo} - ${c.mahkeme}</p>
+                            <p class="text-[11px] text-slate-500 truncate">${c.davaci} / ${c.davali}</p>
+                        </div>
+                        <button type="button" onclick="loadCaseToPetition(${c.id})" class="px-3 py-1.5 rounded-lg bg-gold-500/20 hover:bg-gold-500 text-navy-900 text-[11px] font-bold transition shrink-0">Dilekçeye Aktar</button>
+                    </div>
+                `).join('');
+
+            // e-SMM Listesi
+            const esmmEl = document.getElementById('esmmList');
+            esmmEl.innerHTML = RAM_STATE.receipts.length === 0
+                ? `<p class="text-xs text-slate-400 py-4 text-center">Henüz kaydedilen makbuz yok.</p>`
+                : `<table class="w-full text-left border-collapse">
+                    <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-2 pr-3">Tarih</th><th class="py-2 pr-3">Müvekkil</th><th class="py-2 pr-3">Açıklama</th><th class="py-2 text-right">Tahsilat</th></tr></thead>
+                    <tbody>${RAM_STATE.receipts.map(r => `
+                        <tr class="border-b border-slate-100">
+                            <td class="py-2 pr-3 text-slate-600">${r.date}</td>
+                            <td class="py-2 pr-3 font-semibold text-navy-900">${r.client}</td>
+                            <td class="py-2 pr-3 text-slate-600">${r.desc}</td>
+                            <td class="py-2 text-right font-bold text-emerald-700">${fmtTL(r.total)}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table>`;
+        }
+    </script>
+</body>
+</html>
